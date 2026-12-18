@@ -1,277 +1,274 @@
-# Dataset Inspection, Exploratory Data Analysis, and Baseline Model
+# Obesity Level Detector: A Comparative Study of Anthropometric, Demographic, and Lifestyle Features in the Dhaka Obesity Dataset
 
-## Project Title
+**Part: Dataset Inspection, Exploratory Data Analysis and Logistic Regression Baseline**
 
-**Obesity Level Detector: A Comparative Study of Anthropometric, Demographic, and Lifestyle Features in the Dhaka Obesity Dataset**
+CSE 445 – Machine Learning · Section 7 · Group 11 · North South University, Dhaka, Bangladesh
 
-## 1. Overview
+---
 
-During Week 1, I focused on dataset preparation, exploratory data analysis (EDA), and the development of a Logistic Regression baseline model for obesity level classification.
+## Quick summary
 
-The primary objective was to understand the dataset, identify data quality issues, explore feature distributions, prepare the data for machine learning, and establish an initial baseline for future model comparisons.
+| Item | Result |
+|---|---|
+| Dataset | Dhaka Obesity Dataset, 2,182 records, 17 columns |
+| After cleaning | 2,157 records (25 duplicates removed) |
+| Task | Multiclass classification, 6 obesity levels |
+| Model | Logistic Regression |
+| Week 1 result (leaky, all raw features) | 88.19% accuracy |
+| Final result, with BMI (Experiment A, leaky) | 94.7% accuracy |
+| Final result, lifestyle only (Experiment B, honest) | **62.3% accuracy**, macro-F1 0.632 |
 
-## 2. Week 1 Objectives
+## Contents
 
-- Load and inspect the Dhaka Obesity Dataset.
-- Examine dataset dimensions, column names, and data types.
-- Identify missing values and duplicate records.
-- Perform exploratory data analysis (EDA).
-- Analyze the distribution of obesity level classes.
-- Prepare input features and the target variable.
-- Split the dataset into training and testing sets.
-- Develop a preprocessing pipeline for numerical and categorical features.
-- Train a Logistic Regression baseline classifier.
-- Evaluate model performance using classification metrics.
-- Perform stratified cross-validation on the training data.
+1. [My role](#1-my-role)
+2. [Stage 1: Week 1 work](#2-stage-1-week-1-work)
+3. [Stage 2: Final integrated work](#3-stage-2-final-integrated-work)
+4. [Contribution to the Streamlit app](#4-contribution-to-the-streamlit-app)
+5. [Tools and technologies](#5-tools-and-technologies)
+6. [Deliverables](#6-deliverables)
+7. [Folder contents and how to run](#7-folder-contents-and-how-to-run)
+8. [Limitations](#8-limitations)
+9. [Conclusion](#9-conclusion)
+10. [Disclaimer](#10-disclaimer)
 
-## 3. Dataset Loading and Inspection
+---
 
-The dataset was loaded into a Pandas DataFrame for initial inspection and analysis.
+## 1. My role
 
-### Tasks Performed
+| Area | What I did |
+|---|---|
+| Dataset inspection | Loaded and inspected the data, checked structure, types, missing values and duplicates |
+| Exploratory data analysis | Class distribution, numerical and categorical features, correlation heatmap |
+| Preprocessing baseline | Imputation, scaling and one-hot encoding inside a scikit-learn `Pipeline` |
+| Model | Logistic Regression baseline, later tuned with grid search |
+| Evaluation | Accuracy, precision, recall, F1, confusion matrix, 5-fold cross-validation, 7-split stability check |
+| Team work | Shared pipeline, statistics, Streamlit app, tests and report (all four members) |
 
-- Loaded the CSV dataset.
-- Checked the number of rows and columns.
-- Inspected column names and data types.
-- Reviewed the first few records.
-- Examined the overall dataset structure.
-- Checked for missing values.
-- Identified duplicate records.
+The work has two stages:
+- **Stage 1, Week 1 baseline:** the original notebook, built on all raw features.
+- **Stage 2, final integrated work:** the same data foundation inside the shared leakage-aware pipeline, with two experiments and the app.
 
-### Initial Dataset Summary
+---
+
+## 2. Stage 1: Week 1 work
+
+### 2.1 Objectives
+
+- Load the dataset and check dimensions, column names and data types
+- Find missing values and duplicate records
+- Perform EDA and analyse the class distribution
+- Separate input features from the target
+- Split into training and testing sets
+- Build a preprocessing pipeline for numerical and categorical features
+- Train and evaluate a Logistic Regression baseline
+- Run stratified cross-validation on the training data
+
+### 2.2 Dataset loading and inspection
 
 | Property | Result |
 |---|---|
 | Dataset | Dhaka Obesity Dataset |
-| Original Rows | 2,182 |
-| Number of Columns | 17 |
-| Target Variable | `Obesity level` |
-| Missing Values | 0 |
-| Duplicate Records Identified | 25 |
-| Rows After Duplicate Removal | 2,157 |
+| Original rows | 2,182 |
+| Columns | 17 (16 predictors + target) |
+| Target variable | `Obesity level` |
+| Missing values | 0 |
+| Duplicate records | 25 |
+| Rows after duplicate removal | **2,157** |
 
-> **Note:** These figures were reported during the initial experiment. Verify them against the final dataset and executed code before submission.
+### 2.3 Data quality assessment
 
-## 4. Data Quality Assessment
+- **Missing values:** checked in all columns, none found.
+- **Duplicates:** 25 exact duplicates removed (first occurrence kept), because identical rows in both train and test would inflate scores.
+- **Preparation:** identified numerical and categorical features and separated `X` from `y`.
 
-A data quality assessment was conducted to identify potential issues before model training.
+### 2.4 Exploratory data analysis
 
-### 4.1 Missing Value Analysis
+| Analysis | Purpose |
+|---|---|
+| Target distribution | Records per obesity class |
+| Numerical features | Ranges, variability and patterns |
+| Categorical features | Category frequencies |
+| Correlation heatmap | Relationships between numerical features |
 
-The dataset was examined for missing values across all columns. The initial inspection reported no missing values.
+Charts produced: obesity level distribution, numerical feature distributions, categorical feature distributions and a correlation heatmap.
 
-### 4.2 Duplicate Record Analysis
+Key facts from the cleaned data (2,157 records):
 
-Duplicate records were identified during the initial inspection. Duplicate rows were removed before the subsequent modeling workflow.
+| Item | Value |
+|---|---|
+| Mean age | 26.8 years (SD 8.4, range 15–75) |
+| Women | 42% |
+| Mean BMI | 28.2 (SD 8.5, range 11.7–54.5) |
+| Largest class | Normal weight, 529 records (24.5%) |
+| Smallest class | Obesity Type III, 250 records (11.6%) |
+| Imbalance ratio | about 2.1 : 1 |
 
-### 4.3 Data Preparation
+| Class | Records |
+|---|---|
+| Insufficient | 359 |
+| Normal | 529 |
+| Overweight | 419 |
+| Obesity I | 317 |
+| Obesity II | 283 |
+| Obesity III | 250 |
 
-The data preparation process included:
+Because the classes are moderately imbalanced, the project uses **stratified splits** and **macro-averaged metrics**.
 
-- Inspecting the dataset for quality issues.
-- Removing duplicate records.
-- Identifying numerical and categorical features.
-- Separating the input features from the target variable.
-
-## 5. Exploratory Data Analysis (EDA)
-
-Exploratory Data Analysis was performed to understand the characteristics and distributions of the dataset.
-
-### 5.1 Target Variable Distribution
-
-The distribution of the `Obesity level` target variable was examined to understand the number of observations belonging to each obesity classification category.
-
-### 5.2 Numerical Feature Analysis
-
-Numerical feature distributions were examined to understand their ranges, variability, and overall patterns.
-
-### 5.3 Categorical Feature Analysis
-
-Categorical variables were analyzed to understand the frequency of different categories and their representation within the dataset.
-
-### 5.4 Correlation Analysis
-
-A correlation heatmap was used to explore relationships between numerical features and identify potentially correlated variables.
-
-### EDA Visualizations
-
-The analysis included:
-
-- Obesity level distribution chart.
-- Numerical feature distribution plots.
-- Categorical feature distribution plots.
-- Numerical feature correlation heatmap.
-
-These visualizations provided an initial understanding of the dataset and helped establish a foundation for further feature analysis.
-
-## 6. Feature Preparation
-
-The target variable was defined as:
-
-`Obesity level`
-
-All remaining eligible columns were treated as input features.
-
-### Feature Preparation Steps
-
-1. Separated the input features (`X`) from the target variable (`y`).
-2. Identified numerical and categorical columns.
-3. Prepared preprocessing steps for both feature types.
-4. Ensured that preprocessing transformations were fitted using the training data.
-
-## 7. Train-Test Split
-
-The dataset was divided into training and testing sets to evaluate model performance on unseen observations.
-
-### Configuration
+### 2.5 Train-test split
 
 | Parameter | Value |
 |---|---|
-| Training Set | 80% |
-| Testing Set | 20% |
-| Random State | 42 |
-| Splitting Method | Stratified Train-Test Split |
+| Training set | 80% (1,725 samples) |
+| Testing set | 20% (432 samples) |
+| Random state | 42 |
+| Method | Stratified split |
 
-Stratification was used to preserve the relative distribution of obesity level classes across the training and testing sets.
+### 2.6 Preprocessing pipeline
 
-Based on the initially reported dataset size after duplicate removal, the split contained:
+A `ColumnTransformer` inside a `Pipeline`, fitted on training data only (and on the training part of every cross-validation fold):
 
-- **Training samples:** 1,725
-- **Testing samples:** 432
+| Feature type | Steps |
+|---|---|
+| Numerical | Median imputation, then `StandardScaler` (`z = (x − mean_train) / std_train`) |
+| Categorical | Most-frequent imputation, then one-hot encoding with `handle_unknown="ignore"` |
 
-> **Note:** Confirm these sample counts using the final executed notebook.
+Benefits: consistent preprocessing, no leakage from validation or test rows, reproducible, and reusable for other algorithms.
 
-## 8. Data Preprocessing Pipeline
-
-A preprocessing pipeline was designed to handle numerical and categorical features consistently.
-
-### 8.1 Numerical Feature Preprocessing
-
-The following transformations were applied:
-
-- **Median Imputation:** Handles missing numerical values using the median of the training data.
-- **Standard Scaling:** Uses `StandardScaler` to standardize numerical features.
-
-### 8.2 Categorical Feature Preprocessing
-
-The following transformations were applied:
-
-- **Most-Frequent Imputation:** Handles missing categorical values using the most frequent category.
-- **One-Hot Encoding:** Converts categorical variables into numerical representations.
-- **Unknown Category Handling:** Uses `handle_unknown="ignore"` to handle categories not observed during training.
-
-### 8.3 Benefits of the Pipeline
-
-- Provides consistent preprocessing.
-- Helps prevent data leakage by fitting transformations on training data.
-- Supports numerical and categorical features.
-- Makes the workflow reproducible.
-- Simplifies the integration of additional machine learning algorithms.
-
-## 9. Logistic Regression Baseline Model
-
-Logistic Regression was selected as the initial baseline classifier for the multiclass obesity level classification task.
-
-### Model Configuration
+### 2.7 Week 1 Logistic Regression baseline
 
 | Parameter | Value |
 |---|---|
 | Algorithm | Logistic Regression |
-| Maximum Iterations | 3,000 |
-| Random State | 42 |
-| Classification Task | Multiclass Classification |
-| Evaluation Methods | Holdout Testing and Cross-Validation |
+| Maximum iterations | 3,000 |
+| Random state | 42 |
+| Task | Multiclass classification |
+| Evaluation | Hold-out test and cross-validation |
 
-The preprocessing pipeline and Logistic Regression classifier were combined into a single machine learning workflow.
+Metrics: accuracy, weighted precision, weighted recall, weighted F1, classification report and confusion matrix.
 
-The model was trained on the training set and evaluated on the held-out test set.
+### 2.8 Week 1 results
 
-## 10. Model Evaluation
+| Metric | Hold-out test | 5-fold CV mean | CV std. dev. |
+|---|---|---|---|
+| Accuracy | 88.19% | 89.86% | 3.36% |
+| Weighted precision | 88.26% | 89.92% | 3.39% |
+| Weighted recall | 88.19% | 89.86% | 3.36% |
+| Weighted F1 | 88.17% | 89.83% | 3.36% |
 
-The baseline model was evaluated using several classification metrics.
+> **Important:** the Week 1 notebook used all raw features including height and weight. Because the label is a direct function of BMI (weight ÷ height²), this baseline contained **target leakage**, so these numbers are **not** lifestyle-based prediction skill. The final report quotes 88.6% for this notebook, so check the exact figure against your saved notebook output.
 
-### 10.1 Evaluation Metrics
+---
 
-- **Accuracy:** Measures the proportion of correctly classified observations.
-- **Weighted Precision:** Calculates precision while accounting for the number of observations in each class.
-- **Weighted Recall:** Calculates recall while accounting for class support.
-- **Weighted F1-Score:** Measures the weighted balance between precision and recall.
-- **Classification Report:** Provides precision, recall, F1-score, and support for individual classes.
-- **Confusion Matrix:** Shows correct and incorrect predictions for each target class.
+## 3. Stage 2: Final integrated work
 
-### 10.2 Initially Reported Test Results
+The group found that the label is a deterministic function of BMI: applying the WHO cut-offs to weight ÷ height² reproduces all 2,157 labels with zero mismatches. The team therefore ran two strictly separate experiments:
 
-| Metric | Reported Result |
-|---|---:|
-| Accuracy | 88.19% |
-| Weighted Precision | 88.26% |
-| Weighted Recall | 88.19% |
-| Weighted F1-Score | 88.17% |
+| Experiment | Features | Purpose |
+|---|---|---|
+| **A: BMI-inclusive** | 16 predictors + BMI (17 features) | Deliberately leaky upper bound |
+| **B: Lifestyle-only** | 14 predictors (no height, weight, BMI) | Honest performance |
 
-> **Important:** These results were reported from an earlier experiment. Verify them against the final executed notebook or saved evaluation outputs before presenting them as confirmed results.
+### 3.1 Tuned Logistic Regression
 
-## 11. Stratified Five-Fold Cross-Validation
+- **Search:** grid search with 5-fold stratified cross-validation on the training split, scored by macro-F1
+- **Space:** `C` from 0.01 to 100 and class weight (none or balanced), 10 combinations
 
-Stratified five-fold cross-validation was used on the training data to evaluate baseline model performance across multiple data splits.
-
-Stratification helps preserve the relative proportions of the target classes within each fold.
-
-### Initially Reported Cross-Validation Results
-
-| Metric | Mean Score | Standard Deviation |
-|---|---:|---:|
-| Accuracy | 89.86% | 3.36% |
-| Weighted Precision | 89.92% | 3.39% |
-| Weighted Recall | 89.86% | 3.36% |
-| Weighted F1-Score | 89.83% | 3.36% |
-
-The mean score summarizes performance across the five folds, while the standard deviation indicates the variation in scores between folds.
-
-> **Important:** Verify these results against the final executed code and saved outputs before submission.
-
-## 12. Tools and Technologies
-
-The following tools and libraries were used or planned for the Week 1 workflow:
-
-| Tool or Library | Purpose |
+| Experiment | Selected settings |
 |---|---|
-| Python | Main programming language |
-| Pandas | Data loading and manipulation |
-| NumPy | Numerical operations |
-| Matplotlib | Data visualization |
-| Seaborn | Statistical visualization |
-| Scikit-learn | Preprocessing, model training, and evaluation |
-| Jupyter Notebook | Interactive development and experimentation |
-| Git | Version control |
-| GitHub | Project collaboration and code hosting |
+| A: with BMI | `C = 100`, no class weight |
+| B: lifestyle only | `C = 1`, no class weight |
 
-## 13. Week 1 Deliverables
+### 3.2 Final results (432 held-out test records)
 
-The Week 1 work covered the following deliverables:
+| Experiment | Accuracy | Macro-F1 | CV macro-F1 |
+|---|---|---|---|
+| A: BMI-inclusive (leaky) | 94.7% | 0.946 | 0.955 ± 0.015 |
+| B: lifestyle-only (honest) | 62.3% | 0.632 | 0.614 ± 0.021 |
 
-- Dataset loading and inspection.
-- Data quality assessment.
-- Missing value and duplicate record analysis.
-- Exploratory data analysis visualizations.
-- Numerical and categorical feature identification.
-- Train-test splitting strategy.
-- Data preprocessing pipeline.
-- Logistic Regression baseline model.
-- Classification metrics and classification report.
-- Confusion matrix.
-- Stratified five-fold cross-validation.
-- Saved notebook and relevant output files.
+- Removing height, weight and BMI costs about **32 points** of accuracy, which shows how much apparent skill came from leakage.
+- Over **7 stratified splits** (Experiment B): accuracy **60.8 ± 1.8%**, macro-F1 0.623 ± 0.016. It ranked below both SVM and Random Forest on all 7 splits, about 3.4 points behind the SVM.
+- Fit time is **0.06 s** and the coefficients are easy to read, so it is a good transparent baseline.
 
-## 14. Conclusion
+### 3.3 Week 1 vs final results
 
-Week 1 established the initial data preparation and machine learning workflow for the obesity level classification project.
+| Stage | Features | Accuracy |
+|---|---|---|
+| Week 1 notebook | All raw features, leaky | 88.19% |
+| Final, Experiment A | With BMI, leaky | 94.7% |
+| Final, Experiment B | Lifestyle only, honest | **62.3%** |
 
-The work included dataset inspection, data quality assessment, exploratory data analysis, feature preparation, preprocessing, Logistic Regression baseline training, and model evaluation.
+The numbers differ because of different features, tuning and row handling, so do not compare them directly. Experiment B is the honest result.
 
-The baseline model provides an initial reference point for comparing additional machine learning algorithms in subsequent project stages.
+---
 
-Future work can extend this foundation by evaluating alternative classifiers, investigating feature importance, and applying explainability techniques to better understand the factors influencing model predictions.
+## 4. Contribution to the Streamlit app
 
-## 15. Disclaimer
+The app was built by all four members together. My part in it:
 
-This project is intended for academic research and educational purposes. The model's predictions should not be interpreted as medical diagnoses or as a substitute for professional medical advice.
+- The Logistic Regression model is one of the five voters in the **council of models**, labelled **Hasnat (Person 1)** in the app.
+- The **Team & Contributions** page card reads: *Data foundation and the Logistic Regression baseline*.
+- The preprocessing pipeline from the baseline is shared with the app, so incomplete input is handled safely.
+- <!-- ADD HERE: any specific app page, feature or tests you personally built -->
+
+---
+
+## 5. Tools and technologies
+
+| Tool | Purpose |
+|---|---|
+| Python | Main language |
+| Pandas, NumPy | Data loading, manipulation, numerical operations |
+| Matplotlib, Seaborn | Visualization |
+| Scikit-learn | Preprocessing, model training, evaluation |
+| Jupyter Notebook | Interactive development |
+| Git, GitHub | Version control and collaboration |
+
+## 6. Deliverables
+
+- [x] Dataset loading, inspection and data quality assessment
+- [x] Missing value and duplicate analysis
+- [x] EDA visualizations
+- [x] Numerical and categorical feature identification
+- [x] Train-test splitting strategy
+- [x] Preprocessing pipeline
+- [x] Logistic Regression baseline, classification report and confusion matrix
+- [x] Stratified 5-fold cross-validation
+- [x] Tuned model, results over 7 splits and contribution to the shared app
+- [x] Saved notebooks and output files
+
+---
+
+## 7. Folder contents and how to run
+
+> Adjust to match your real files.
+
+```
+hasnat/
+├── model.py              # Logistic Regression definition and search space
+├── notebooks/            # corrected notebooks
+├── original/             # original Week 1 submission (untouched)
+├── artifacts/            # trained pipelines
+├── results/              # metrics, confusion matrices
+└── README.md
+```
+
+```bash
+pip install -r requirements.txt
+python -m shared.train --model logistic_regression   # replace with your real command
+pytest tests/
+```
+
+## 8. Limitations
+
+- Results come from one split of 432 test records, so confidence intervals are wide (about ±4.5 points).
+- The dataset's sampling frame is undocumented, and the sample is young (mean age 26.8) and self-reported.
+- Labels use WHO BMI cut-offs. Asian populations are often graded with lower thresholds.
+- Predicting the BMI category is not predicting disease.
+
+## 9. Conclusion
+
+This work prepared the data foundation of the project: dataset inspection, quality checks, EDA, a leakage-safe preprocessing pipeline and the Logistic Regression baseline. That baseline became the reference point for the other models, and its pipeline is used by the whole team and the app.
+
+## 10. Disclaimer
+
+This project is for academic research and educational purposes. The model's predictions should not be interpreted as medical diagnoses or as a substitute for professional medical advice.
