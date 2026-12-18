@@ -6,7 +6,7 @@
 
 ## 1. Overview
 
-During Week 1, Person 1 focused on dataset preparation, exploratory data analysis (EDA), and the development of a Logistic Regression baseline model for obesity level classification.
+During Week 1, I focused on dataset preparation, exploratory data analysis (EDA), and the development of a Logistic Regression baseline model for obesity level classification.
 
 The primary objective was to understand the dataset, identify data quality issues, explore feature distributions, prepare the data for machine learning, and establish an initial baseline for future model comparisons.
 
